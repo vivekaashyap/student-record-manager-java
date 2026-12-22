@@ -1,4 +1,3 @@
-
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.FileReader;
@@ -8,7 +7,8 @@ import java.util.ArrayList;
 
 public class StudentManager {
 
-    private ArrayList<Student> students = new ArrayList<>();
+    private final ArrayList<Student> students = new ArrayList<>();
+    private final ArrayList<String> invalidLines = new ArrayList<>();
 
     public void saveToFile() {
 
@@ -27,6 +27,12 @@ public class StudentManager {
                 writer.newLine();
             }
 
+            // Saving rewrites the whole file, so keep skipped lines as raw text.
+            for (String line : invalidLines) {
+                writer.write(line);
+                writer.newLine();
+            }
+
         } catch (IOException e) {
             System.out.println("Error saving file.");
         }
@@ -37,30 +43,20 @@ public class StudentManager {
         try (BufferedReader reader = new BufferedReader(
                 new FileReader("students.txt"))) {
 
+            students.clear();
+            invalidLines.clear();
+            int lineNumber = 0;
             String line;
-
             while ((line = reader.readLine()) != null) {
-
-                String[] parts = line.split(",");
-
-                int id = Integer.parseInt(parts[0]);
-
-                String name = parts[1];
-
-                int age = Integer.parseInt(parts[2]);
-
-                String course = parts[3];
-
-                double cgpa = Double.parseDouble(parts[4]);
-
-                Student student = new Student(
-                        id,
-                        name,
-                        age,
-                        course,
-                        cgpa);
-
-                students.add(student);
+                lineNumber++;
+                Student student = parseStudent(line);
+                if (student == null) {
+                    invalidLines.add(line);
+                    System.out.println("Warning: Invalid line " + lineNumber
+                            + " in students.txt. Skipped but kept on save.");
+                } else {
+                    students.add(student);
+                }
             }
 
         } catch (IOException e) {
@@ -70,13 +66,37 @@ public class StudentManager {
         }
     }
 
+    private Student parseStudent(String line) {
+        // Keep trailing empty fields so a missing CGPA is detected too.
+        String[] parts = line.split(",", -1);
+        if (parts.length != 5) {
+            return null;
+        }
+
+        String name = parts[1];
+        String course = parts[3];
+        if (!Student.isValidText(name) || !Student.isValidText(course)) {
+            return null;
+        }
+
+        try {
+            int id = Integer.parseInt(parts[0].trim());
+            int age = Integer.parseInt(parts[2].trim());
+            double cgpa = Double.parseDouble(parts[4].trim());
+            if (!Student.isValidId(id) || !Student.isValidAge(age) || !Student.isValidCgpa(cgpa)) {
+                return null;
+            }
+            return new Student(id, name, age, course, cgpa);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     public void addStudent(Student student) {
 
-        for (Student s : students) {
-            if (s.getId() == student.getId()) {
-                System.out.println("Student ID already exists!");
-                return;
-            }
+        if (searchStudent(student.getId()) != null) {
+            System.out.println("Student ID already exists!");
+            return;
         }
 
         students.add(student);
