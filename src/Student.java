@@ -13,6 +13,23 @@ public class Student {
         this.cgpa = cgpa;
     }
 
+    // The console and file loader use the same validation rules.
+    public static boolean isValidId(int id) {
+        return id > 0;
+    }
+
+    public static boolean isValidAge(int age) {
+        return age >= 1 && age <= 120;
+    }
+
+    public static boolean isValidCgpa(double cgpa) {
+        return cgpa >= 0 && cgpa <= 10;
+    }
+
+    public static boolean isValidText(String value) {
+        return !value.trim().isEmpty() && !value.contains(",");
+    }
+
     public int getId() {
         return id;
     }
